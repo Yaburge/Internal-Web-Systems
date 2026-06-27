@@ -1,0 +1,502 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>PRO 8 - Dashboard</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css"/>
+  <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            surface: '#080d18', panel: '#0e1525', card: '#121929',
+            border: '#1c2a42', accent: '#3b82f6', accentDim: '#1d4ed8',
+          },
+          fontFamily: {
+            display: ['Syne', 'sans-serif'],
+            body: ['DM Sans', 'sans-serif'],
+            mono: ['DM Mono', 'monospace'],
+          },
+          keyframes: {
+            fadeUp:  { '0%': { opacity: '0', transform: 'translateY(10px)' }, '100%': { opacity: '1', transform: 'translateY(0)' } },
+            slideIn: { '0%': { opacity: '0', transform: 'scale(0.95)' },      '100%': { opacity: '1', transform: 'scale(1)' } },
+          },
+          animation: {
+            'fade-up':  'fadeUp 0.4s ease both',
+            'slide-in': 'slideIn 0.25s ease both',
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-surface text-gray-100 min-h-screen font-body antialiased">
+
+  <!-- Navigation -->
+  <header class="fixed top-0 left-0 right-0 z-50 bg-panel/95 backdrop-blur-lg border-b border-border">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+      <div class="flex items-center justify-between h-16">
+        <div class="flex items-center gap-2.5">
+          <div class="w-7 h-7 rounded-lg bg-gradient-to-br from-blue-500 to-blue-700 flex items-center justify-center shadow-lg shadow-blue-900/40">
+            <span class="text-xs font-display font-800 text-white">P8</span>
+          </div>
+          <span class="text-lg font-display font-bold tracking-tight text-white">PRO <span class="text-blue-400">8</span></span>
+        </div>
+
+        <nav class="hidden md:flex items-center gap-0.5 text-sm font-medium">
+          <a href="{{ route('dashboard') }}" class="px-4 py-2 rounded-lg transition-all duration-150 text-white font-semibold bg-blue-500/10 border border-blue-500/20">Dashboard</a>
+          <a href="#" class="px-4 py-2 rounded-lg transition-all duration-150 text-gray-400 hover:text-gray-200 hover:bg-white/5">Tasks</a>
+          <a href="#" class="px-4 py-2 rounded-lg transition-all duration-150 text-gray-400 hover:text-gray-200 hover:bg-white/5">Tickets</a>
+          <a href="#" class="px-4 py-2 rounded-lg transition-all duration-150 text-gray-400 hover:text-gray-200 hover:bg-white/5">Users</a>
+          <a href="#" class="px-4 py-2 rounded-lg transition-all duration-150 text-gray-400 hover:text-gray-200 hover:bg-white/5">Profile</a>
+        </nav>
+
+        <button onclick="toggleModal('logoutModal')" class="flex items-center gap-3 group focus:outline-none">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-blue-500 to-indigo-600 flex items-center justify-center font-display font-bold text-white text-sm shadow-lg shadow-blue-900/40 ring-2 ring-blue-500/20 group-hover:ring-blue-400/40 transition-all">
+            {{ strtoupper(substr($user->profile->fullname ?? $user->username, 0, 1)) }}
+          </div>
+          <div class="hidden sm:flex flex-col items-start">
+            <span class="text-sm font-medium text-gray-200 group-hover:text-blue-300 transition-colors leading-none">
+              {{ $user->profile->fullname ?? $user->username }}
+            </span>
+            <span class="text-xs text-gray-500 font-mono mt-0.5">{{ $user->usertype->name ?? 'member' }}</span>
+          </div>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <main class="pt-24 pb-16 px-4 sm:px-6 lg:px-8 max-w-7xl mx-auto">
+
+    <!-- Flash success -->
+    @if(session('success'))
+    <div class="mb-6 bg-emerald-500/10 border border-emerald-500/20 rounded-xl px-4 py-3 flex items-center gap-3 animate-fade-up">
+      <i class="fas fa-circle-check text-emerald-400"></i>
+      <p class="text-sm text-emerald-300">{{ session('success') }}</p>
+    </div>
+    @endif
+
+    <!-- Page Header -->
+    <div class="mb-10 animate-fade-up">
+      <p class="text-xs font-mono text-blue-400 tracking-widest uppercase mb-1">Dashboard</p>
+      <h1 class="text-3xl sm:text-4xl font-display font-bold text-white">
+        Welcome back, <span class="text-blue-400">{{ $user->profile->fullname ?? $user->username }}</span>
+      </h1>
+      <p class="text-gray-500 mt-1 text-sm">{{ now()->format('l, F j, Y') }}</p>
+    </div>
+
+    <!-- Events Section -->
+    <div class="mb-8 bg-card border border-border rounded-2xl p-6 shadow-xl shadow-black/30 animate-fade-up" style="animation-delay:0.05s">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+        <div>
+          <h2 class="text-lg font-display font-bold text-white">Today's &amp; Upcoming Events</h2>
+          <p class="text-xs text-gray-500 mt-0.5">All scheduled events and announcements</p>
+        </div>
+        <button onclick="openEventModal()" class="inline-flex items-center gap-2 bg-blue-600 hover:bg-blue-500 active:bg-blue-700 px-4 py-2 rounded-xl text-sm font-semibold text-white shadow-lg shadow-blue-900/30 transition-all duration-150">
+          <i class="fas fa-plus text-xs"></i> Add Event
+        </button>
+      </div>
+
+      @if($events->isEmpty())
+        <div class="flex flex-col items-center justify-center py-12 text-center">
+          <div class="w-12 h-12 rounded-2xl bg-white/5 flex items-center justify-center mb-3">
+            <i class="fas fa-calendar-xmark text-gray-600 text-lg"></i>
+          </div>
+          <p class="text-gray-500 text-sm">No upcoming events scheduled.</p>
+        </div>
+      @else
+        <div class="space-y-3 text-sm">
+          @foreach($events->groupBy('event_date') as $date => $dayEvents)
+          <div class="rounded-xl overflow-hidden border border-border">
+            <div class="bg-blue-500/5 border-b border-border px-4 py-2.5 flex items-center gap-2">
+              <i class="fas fa-calendar-day text-blue-400 text-xs"></i>
+              <span class="text-xs font-semibold text-blue-300 uppercase tracking-wider">
+                {{ \Carbon\Carbon::parse($date)->format('D, M j, Y') }}
+              </span>
+            </div>
+            <div class="divide-y divide-border">
+              @foreach($dayEvents as $event)
+              <div class="bg-panel/40 px-4 py-3.5 flex items-start justify-between gap-4 group hover:bg-white/[0.03] transition-colors">
+                <div class="flex-1 min-w-0">
+                  <p class="text-sm font-semibold text-gray-100 truncate">{{ $event->title }}</p>
+                  @if($event->description)
+                    <p class="text-xs text-gray-400 mt-0.5 line-clamp-1">{{ $event->description }}</p>
+                  @endif
+                  <p class="text-xs font-mono text-gray-500 mt-1.5 flex items-center gap-1.5">
+                    <i class="fas fa-clock text-[10px]"></i>
+                    {{ \Carbon\Carbon::parse($event->event_time)->format('g:i A') }}
+                    <span class="text-gray-600 mx-1">·</span>
+                    <i class="fas fa-user text-[10px]"></i>
+                    {{ $event->creator?->profile?->fullname ?? $event->creator?->username ?? '—' }}
+                  </p>
+                </div>
+                <div class="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-opacity shrink-0 mt-0.5">
+                  <!-- View -->
+                  <button onclick="openViewModal({{ $event->id }}, '{{ addslashes($event->title) }}', '{{ addslashes($event->description ?? '') }}', '{{ \Carbon\Carbon::parse($event->event_date)->format('l, F j, Y') }}', '{{ \Carbon\Carbon::parse($event->event_time)->format('g:i A') }}', '{{ addslashes($event->creator?->profile?->fullname ?? $event->creator?->username ?? '—') }}')"
+                    title="View"
+                    class="w-7 h-7 rounded-lg bg-emerald-500/10 hover:bg-emerald-500/20 flex items-center justify-center text-emerald-400 hover:text-emerald-300 transition-all">
+                    <i class="fas fa-eye text-xs"></i>
+                  </button>
+                  <!-- Edit -->
+                  <button onclick="openEditModal({{ $event->id }}, '{{ addslashes($event->title) }}', '{{ addslashes($event->description ?? '') }}', '{{ $event->event_date }}', '{{ \Carbon\Carbon::parse($event->event_time)->format('H:i') }}')"
+                    title="Edit"
+                    class="w-7 h-7 rounded-lg bg-blue-500/10 hover:bg-blue-500/20 flex items-center justify-center text-blue-400 hover:text-blue-300 transition-all">
+                    <i class="fas fa-pen text-xs"></i>
+                  </button>
+                  <!-- Delete -->
+                  <button onclick="openDeleteModal({{ $event->id }}, '{{ addslashes($event->title) }}')"
+                    title="Delete"
+                    class="w-7 h-7 rounded-lg bg-red-500/10 hover:bg-red-500/20 flex items-center justify-center text-red-400 hover:text-red-300 transition-all">
+                    <i class="fas fa-trash text-xs"></i>
+                  </button>
+                </div>
+              </div>
+              @endforeach
+            </div>
+          </div>
+          @endforeach
+        </div>
+      @endif
+    </div>
+
+    <!-- Stats Grid -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-5">
+
+      <!-- Quick Stats -->
+      <div class="bg-card border border-border rounded-2xl p-6 shadow-xl shadow-black/20 animate-fade-up" style="animation-delay:0.1s">
+        <div class="flex items-center gap-2 mb-5">
+          <div class="w-8 h-8 rounded-lg bg-blue-500/10 flex items-center justify-center">
+            <i class="fas fa-chart-bar text-blue-400 text-sm"></i>
+          </div>
+          <h3 class="font-display font-bold text-white">Quick Stats</h3>
+        </div>
+        <div class="space-y-3">
+          <div class="flex items-center justify-between py-2.5 border-b border-border">
+            <span class="text-gray-400 text-sm">Pending Tasks</span>
+            <span class="font-mono font-medium text-white bg-white/5 px-2.5 py-0.5 rounded-lg text-sm">{{ $stats['pending_tasks'] ?? 0 }}</span>
+          </div>
+          <div class="flex items-center justify-between py-2.5 border-b border-border">
+            <span class="text-gray-400 text-sm">In Progress</span>
+            <span class="font-mono font-medium text-blue-400 bg-blue-400/10 px-2.5 py-0.5 rounded-lg text-sm">{{ $stats['inprogress_tasks'] ?? 0 }}</span>
+          </div>
+          <div class="flex items-center justify-between py-2.5 border-b border-border">
+            <span class="text-gray-400 text-sm">Open Tickets</span>
+            <span class="font-mono font-medium text-amber-400 bg-amber-400/10 px-2.5 py-0.5 rounded-lg text-sm">{{ $stats['open_tickets'] ?? 0 }}</span>
+          </div>
+          <div class="flex items-center justify-between py-2.5">
+            <span class="text-gray-400 text-sm">Total Tickets</span>
+            <span class="font-mono font-medium text-gray-300 bg-white/5 px-2.5 py-0.5 rounded-lg text-sm">{{ $stats['total_tickets'] ?? 0 }}</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Recent Tasks -->
+      <div class="bg-card border border-border rounded-2xl p-6 shadow-xl shadow-black/20 animate-fade-up" style="animation-delay:0.15s">
+        <div class="flex items-center gap-2 mb-5">
+          <div class="w-8 h-8 rounded-lg bg-purple-500/10 flex items-center justify-center">
+            <i class="fas fa-list-check text-purple-400 text-sm"></i>
+          </div>
+          <h3 class="font-display font-bold text-white">Recent Tasks</h3>
+        </div>
+        <ul class="space-y-3">
+          @forelse($recentTasks as $task)
+          <li class="flex items-start gap-3 py-2 border-b border-border last:border-0">
+            <div class="w-1.5 h-1.5 rounded-full mt-1.5 shrink-0 {{ $task->status === 1 ? 'bg-amber-400' : 'bg-blue-400' }}"></div>
+            <div class="flex-1 min-w-0">
+              <p class="text-sm text-gray-200 leading-snug truncate">{{ $task->description }}</p>
+              <p class="text-xs text-gray-500 mt-0.5 font-mono">
+                {{ $task->timestamp ? \Carbon\Carbon::parse($task->timestamp)->diffForHumans() : '' }}
+              </p>
+            </div>
+          </li>
+          @empty
+          <li class="text-gray-500 text-sm py-4 text-center">No recent tasks.</li>
+          @endforelse
+        </ul>
+      </div>
+
+      <!-- Recent Tickets -->
+      <div class="bg-card border border-border rounded-2xl p-6 shadow-xl shadow-black/20 animate-fade-up" style="animation-delay:0.2s">
+        <div class="flex items-center gap-2 mb-5">
+          <div class="w-8 h-8 rounded-lg bg-emerald-500/10 flex items-center justify-center">
+            <i class="fas fa-ticket text-emerald-400 text-sm"></i>
+          </div>
+          <h3 class="font-display font-bold text-white">Recent Tickets</h3>
+        </div>
+        <div class="space-y-3">
+          @forelse($recentTickets as $ticket)
+          <div class="flex items-center justify-between py-2 border-b border-border last:border-0">
+            <div class="flex-1 min-w-0">
+              <p class="text-sm text-gray-200 truncate">{{ $ticket->subject }}</p>
+              <p class="text-xs font-mono text-gray-500 mt-0.5">#{{ $ticket->ticket_number }}</p>
+            </div>
+            <span class="ml-2 text-xs px-2 py-0.5 rounded-lg font-mono shrink-0
+              {{ $ticket->status === 1 ? 'bg-amber-400/10 text-amber-400' : ($ticket->status === 2 ? 'bg-emerald-400/10 text-emerald-400' : 'bg-gray-500/10 text-gray-400') }}">
+              {{ $ticket->status === 1 ? 'Pending' : ($ticket->status === 2 ? 'Resolved' : 'Archived') }}
+            </span>
+          </div>
+          @empty
+          <div class="text-gray-500 text-sm py-4 text-center">No recent tickets.</div>
+          @endforelse
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <!-- ── Logout Modal ───────────────────────────────────────────────── -->
+  <div id="logoutModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div class="bg-card border border-border rounded-2xl shadow-2xl max-w-sm w-full mx-4 p-8 animate-slide-in">
+      <div class="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-4">
+        <i class="fas fa-right-from-bracket text-red-400 text-xl"></i>
+      </div>
+      <h2 class="text-xl font-display font-bold text-center text-white mb-2">Log out?</h2>
+      <p class="text-gray-400 text-center mb-8 text-sm">You will be signed out of PRO 8.</p>
+      <div class="flex gap-3">
+        <button onclick="toggleModal('logoutModal')" class="flex-1 py-2.5 bg-white/5 hover:bg-white/10 border border-border rounded-xl font-medium text-sm transition-all">Cancel</button>
+        <form method="POST" action="{{ route('logout') }}" class="flex-1">
+          @csrf
+          <button type="submit" class="w-full py-2.5 bg-red-600 hover:bg-red-500 rounded-xl font-medium text-sm text-white shadow-lg shadow-red-900/30 transition-all">Log Out</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Add Event Modal ────────────────────────────────────────────── -->
+  <div id="eventModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div class="bg-card border border-border rounded-2xl shadow-2xl max-w-lg w-full mx-4 p-6 max-h-[90vh] overflow-y-auto animate-slide-in">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h3 class="text-lg font-display font-bold text-white">Add New Event</h3>
+          <p class="text-xs text-gray-500 mt-0.5">Fill in the event details below</p>
+        </div>
+        <button onclick="toggleModal('eventModal')" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-gray-200 transition-all text-lg leading-none">×</button>
+      </div>
+
+      @if($errors->any() && !session('editing_id'))
+      <div class="mb-4 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
+        <p class="text-xs font-semibold text-red-400 mb-1">Please fix the following:</p>
+        <ul class="text-xs text-red-300 space-y-0.5 list-disc list-inside">
+          @foreach($errors->all() as $error)
+            <li>{{ $error }}</li>
+          @endforeach
+        </ul>
+      </div>
+      @endif
+
+      <form method="POST" action="{{ route('events.store') }}">
+        @csrf
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
+              Event Title <span class="text-red-400">*</span>
+            </label>
+            <input type="text" name="title" value="{{ old('title') }}"
+              class="w-full bg-panel border border-border rounded-xl px-4 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all text-sm"
+              placeholder="Emergency Response Drill">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
+              Description <span class="text-gray-600 normal-case font-normal">(optional)</span>
+            </label>
+            <textarea name="description" rows="3"
+              class="w-full bg-panel border border-border rounded-xl px-4 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all resize-y text-sm"
+              placeholder="All technicians required to attend at main HQ...">{{ old('description') }}</textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Date <span class="text-red-400">*</span></label>
+              <input type="date" name="event_date" value="{{ old('event_date') }}"
+                class="w-full bg-panel border border-border rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all text-sm [color-scheme:dark]">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Time <span class="text-red-400">*</span></label>
+              <input type="time" name="event_time" value="{{ old('event_time') }}"
+                class="w-full bg-panel border border-border rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all text-sm [color-scheme:dark]">
+            </div>
+          </div>
+        </div>
+        <div class="mt-5 flex gap-3">
+          <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-500 py-2.5 rounded-xl font-semibold text-sm text-white shadow-lg shadow-blue-900/30 transition-all">
+            <i class="fas fa-check text-xs mr-1"></i> Save Event
+          </button>
+          <button type="button" onclick="toggleModal('eventModal')" class="flex-1 bg-white/5 hover:bg-white/10 border border-border py-2.5 rounded-xl text-sm transition-all">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── Edit Event Modal ───────────────────────────────────────────── -->
+  <div id="editModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div class="bg-card border border-border rounded-2xl shadow-2xl max-w-lg w-full mx-4 p-6 max-h-[90vh] overflow-y-auto animate-slide-in">
+      <div class="flex items-center justify-between mb-6">
+        <div>
+          <h3 class="text-lg font-display font-bold text-white">Edit Event</h3>
+          <p class="text-xs text-gray-500 mt-0.5">Update the event details below</p>
+        </div>
+        <button onclick="toggleModal('editModal')" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-gray-200 transition-all text-lg leading-none">×</button>
+      </div>
+
+      @if($errors->any() && session('editing_id'))
+      <div class="mb-4 bg-red-500/10 border border-red-500/20 rounded-xl px-4 py-3">
+        <p class="text-xs font-semibold text-red-400 mb-1">Please fix the following:</p>
+        <ul class="text-xs text-red-300 space-y-0.5 list-disc list-inside">
+          @foreach($errors->all() as $error)
+            <li>{{ $error }}</li>
+          @endforeach
+        </ul>
+      </div>
+      @endif
+
+      <form method="POST" action="" id="editForm">
+        @csrf
+        @method('PUT')
+        <div class="space-y-4">
+          <div>
+            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
+              Event Title <span class="text-red-400">*</span>
+            </label>
+            <input type="text" name="title" id="editTitle"
+              class="w-full bg-panel border border-border rounded-xl px-4 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all text-sm"
+              placeholder="Emergency Response Drill">
+          </div>
+          <div>
+            <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">
+              Description <span class="text-gray-600 normal-case font-normal">(optional)</span>
+            </label>
+            <textarea name="description" id="editDesc" rows="3"
+              class="w-full bg-panel border border-border rounded-xl px-4 py-2.5 text-white placeholder-gray-600 focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all resize-y text-sm"
+              placeholder="All technicians required to attend at main HQ..."></textarea>
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Date <span class="text-red-400">*</span></label>
+              <input type="date" name="event_date" id="editDate"
+                class="w-full bg-panel border border-border rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all text-sm [color-scheme:dark]">
+            </div>
+            <div>
+              <label class="block text-xs font-semibold text-gray-400 uppercase tracking-wider mb-1.5">Time <span class="text-red-400">*</span></label>
+              <input type="time" name="event_time" id="editTime"
+                class="w-full bg-panel border border-border rounded-xl px-4 py-2.5 text-white focus:outline-none focus:border-blue-500 focus:ring-1 focus:ring-blue-500/30 transition-all text-sm [color-scheme:dark]">
+            </div>
+          </div>
+        </div>
+        <div class="mt-5 flex gap-3">
+          <button type="submit" class="flex-1 bg-blue-600 hover:bg-blue-500 py-2.5 rounded-xl font-semibold text-sm text-white shadow-lg shadow-blue-900/30 transition-all">
+            <i class="fas fa-check text-xs mr-1"></i> Update Event
+          </button>
+          <button type="button" onclick="toggleModal('editModal')" class="flex-1 bg-white/5 hover:bg-white/10 border border-border py-2.5 rounded-xl text-sm transition-all">Cancel</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ── View Event Modal ───────────────────────────────────────────── -->
+  <div id="viewModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div class="bg-card border border-border rounded-2xl shadow-2xl max-w-lg w-full mx-4 p-6 max-h-[90vh] overflow-y-auto animate-slide-in">
+      <div class="flex items-center justify-between mb-6">
+        <h3 class="text-lg font-display font-bold text-white">Event Details</h3>
+        <button onclick="toggleModal('viewModal')" class="w-8 h-8 rounded-lg bg-white/5 hover:bg-white/10 flex items-center justify-center text-gray-400 hover:text-gray-200 transition-all text-lg leading-none">×</button>
+      </div>
+      <div class="space-y-4">
+        <div class="bg-panel/60 rounded-xl p-4 border border-border">
+          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Title</p>
+          <p id="viewTitle" class="text-base font-medium text-gray-100"></p>
+        </div>
+        <div class="bg-panel/60 rounded-xl p-4 border border-border">
+          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Description</p>
+          <p id="viewDesc" class="text-sm text-gray-300 whitespace-pre-wrap leading-relaxed"></p>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+          <div class="bg-panel/60 rounded-xl p-4 border border-border">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Date</p>
+            <p id="viewDate" class="text-sm text-gray-200 font-medium"></p>
+          </div>
+          <div class="bg-panel/60 rounded-xl p-4 border border-border">
+            <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Time</p>
+            <p id="viewTime" class="text-sm text-gray-200 font-mono font-medium"></p>
+          </div>
+        </div>
+        <div class="bg-panel/60 rounded-xl p-4 border border-border">
+          <p class="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-1.5">Added by</p>
+          <p id="viewCreator" class="text-sm text-gray-200"></p>
+        </div>
+      </div>
+      <div class="mt-5">
+        <button onclick="toggleModal('viewModal')" class="w-full bg-white/5 hover:bg-white/10 border border-border py-2.5 rounded-xl text-sm transition-all">Close</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Delete Confirm Modal ───────────────────────────────────────── -->
+  <div id="deleteModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/70 backdrop-blur-sm">
+    <div class="bg-card border border-border rounded-2xl shadow-2xl max-w-sm w-full mx-4 p-8 animate-slide-in">
+      <div class="w-14 h-14 rounded-2xl bg-red-500/10 border border-red-500/20 flex items-center justify-center mx-auto mb-4">
+        <i class="fas fa-trash text-red-400 text-xl"></i>
+      </div>
+      <h2 class="text-xl font-display font-bold text-center text-white mb-2">Delete Event?</h2>
+      <p class="text-gray-400 text-center mb-2 text-sm">This will permanently delete:</p>
+      <p id="deleteEventTitle" class="text-white text-center font-semibold mb-6 text-sm"></p>
+      <div class="flex gap-3">
+        <button onclick="toggleModal('deleteModal')" class="flex-1 py-2.5 bg-white/5 hover:bg-white/10 border border-border rounded-xl font-medium text-sm transition-all">Cancel</button>
+        <form method="POST" id="deleteForm" class="flex-1">
+          @csrf
+          @method('DELETE')
+          <button type="submit" class="w-full py-2.5 bg-red-600 hover:bg-red-500 rounded-xl font-medium text-sm text-white shadow-lg shadow-red-900/30 transition-all">Delete</button>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    // ── UI only — open/close modals and populate fields from Blade-rendered data ──
+
+    function toggleModal(id) {
+      const el = document.getElementById(id);
+      el.classList.toggle('hidden');
+      el.classList.toggle('flex');
+    }
+
+    function openEventModal() {
+      toggleModal('eventModal');
+    }
+
+    function openViewModal(id, title, desc, date, time, creator) {
+      document.getElementById('viewTitle').textContent   = title;
+      document.getElementById('viewDesc').textContent    = desc || 'No description provided.';
+      document.getElementById('viewDate').textContent    = date;
+      document.getElementById('viewTime').textContent    = time;
+      document.getElementById('viewCreator').textContent = creator;
+      toggleModal('viewModal');
+    }
+
+    function openEditModal(id, title, desc, date, time) {
+      document.getElementById('editForm').action = '/pro8/public/events/' + id;
+      document.getElementById('editTitle').value = title;
+      document.getElementById('editDesc').value  = desc;
+      document.getElementById('editDate').value  = date;
+      document.getElementById('editTime').value  = time;
+      toggleModal('editModal');
+    }
+
+    function openDeleteModal(id, title) {
+      document.getElementById('deleteForm').action      = '/pro8/public/events/' + id;
+      document.getElementById('deleteEventTitle').textContent = title;
+      toggleModal('deleteModal');
+    }
+
+    // Auto-open modals if Laravel redirected back with errors
+    @if($errors->any() && !session('editing_id'))
+      toggleModal('eventModal');
+    @endif
+
+    @if($errors->any() && session('editing_id'))
+      toggleModal('editModal');
+    @endif
+  </script>
+</body>
+</html>

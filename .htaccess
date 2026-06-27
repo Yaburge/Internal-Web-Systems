@@ -1,0 +1,18 @@
+Options -Indexes
+
+# Suppress PHP version fingerprinting
+<IfModule mod_headers.c>
+    Header always unset X-Powered-By
+    Header unset X-Powered-By
+</IfModule>
+
+# Block direct access to sensitive project files (defence-in-depth)
+<FilesMatch "(^\.env$|^artisan$|\.sql$|\.log$|composer\.(json|lock)$|package(-lock)?\.json$|phpunit\.xml$|\.gitignore$|\.gitattributes$)">
+    Require all denied
+</FilesMatch>
+
+# Block all dot-files
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)\. - [F,L]
+</IfModule>
